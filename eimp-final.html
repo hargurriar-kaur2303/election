@@ -1,0 +1,1089 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Maharashtra Election Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+:root{
+  --bg:#05091a;--surf:#0b1228;--card:#0f1835;--brd:#1e3260;
+  --gold:#c9a227;--navy:#1a3a8f;
+  --text:#eef2ff;--muted:#7a8eb5;--dim:#1a2d50;
+  --saffron:#ff8c00;--grn:#138808;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;font-size:16px;line-height:1.5;overflow-x:hidden}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:#05091a}::-webkit-scrollbar-thumb{background:#1e3260;border-radius:3px}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes goldGlow{0%,100%{box-shadow:0 0 10px rgba(201,162,39,.3)}50%{box-shadow:0 0 26px rgba(201,162,39,.7)}}
+@keyframes scan{0%{top:-5%}100%{top:108%}}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@keyframes loginPop{from{opacity:0;transform:scale(.94) translateY(16px)}to{opacity:1;transform:none}}
+
+/* ── LOGIN ── */
+#loginScreen{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 30% 40%,#0d1f4a 0%,#05091a 70%);display:flex;align-items:center;justify-content:center}
+.login-box{background:var(--card);border:1px solid var(--gold);border-radius:16px;padding:40px 44px;width:420px;max-width:94vw;animation:loginPop .45s ease;box-shadow:0 0 60px rgba(201,162,39,.15)}
+.login-tricolor{height:4px;background:linear-gradient(90deg,var(--saffron) 33%,#f5f5f5 33% 66%,var(--grn) 66%);border-radius:2px;margin-bottom:28px}
+.login-emblem{text-align:center;margin-bottom:18px}
+.login-emblem div{font-size:50px;line-height:1;filter:drop-shadow(0 0 12px rgba(201,162,39,.5))}
+.login-title{text-align:center;font-family:'JetBrains Mono',monospace;font-size:15px;font-weight:700;color:var(--gold);letter-spacing:2px;margin-bottom:4px}
+.login-sub{text-align:center;font-size:13px;color:var(--muted);margin-bottom:28px}
+.login-label{font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:6px;display:block}
+.login-input{width:100%;background:var(--surf);border:1px solid var(--brd);color:var(--text);padding:12px 16px;border-radius:8px;font-size:15px;font-family:'Rajdhani',sans-serif;outline:none;transition:border-color .2s;margin-bottom:16px}
+.login-input:focus{border-color:var(--gold)}
+.login-btn{width:100%;background:linear-gradient(135deg,#c9a227,#9a7c1a);border:none;color:#000;padding:13px;border-radius:8px;font-size:15px;font-weight:700;font-family:'Rajdhani',sans-serif;cursor:pointer;letter-spacing:1px;transition:opacity .2s;margin-top:4px}
+.login-btn:hover{opacity:.88}
+.login-error{color:#ef4444;font-size:13px;text-align:center;margin-top:10px;min-height:18px}
+.login-hint{font-size:12px;color:var(--muted);text-align:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--brd)}
+.login-hint b{color:var(--gold)}
+
+/* ── SCANLINE ── */
+.scanline{position:fixed;top:0;left:0;width:100%;height:3px;background:linear-gradient(transparent,rgba(201,162,39,.07),transparent);pointer-events:none;z-index:500;animation:scan 5s linear infinite}
+
+/* ── TRICOLOR ── */
+.tricolor{height:5px;background:linear-gradient(90deg,var(--saffron) 33%,#f5f5f5 33% 66%,var(--grn) 66%);position:sticky;top:0;z-index:200}
+
+/* ── GOV BAR ── */
+.gov-bar{background:linear-gradient(90deg,#04091c,#0a1428,#04091c);border-bottom:1px solid rgba(201,162,39,.2);padding:5px 28px;display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--muted)}
+.gov-bar span{color:var(--gold);font-weight:700}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,#04091c,#091430,#04091c);border-bottom:2px solid var(--brd);padding:0 28px;height:74px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:5px;z-index:100}
+.logo-emblem{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#1a3a8f,#0d2260);border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;font-size:26px;animation:goldGlow 3s ease-in-out infinite}
+.hdr-title h1{font-size:16px;font-weight:700;color:var(--gold);letter-spacing:1.5px}
+.hdr-title p{font-size:12px;color:var(--muted);margin-top:1px}
+.live-badge{display:flex;align-items:center;gap:7px;background:rgba(229,48,48,.1);border:1px solid rgba(229,48,48,.35);padding:5px 12px;border-radius:20px}
+.live-dot{width:8px;height:8px;border-radius:50%;background:#ff3b3b;animation:pulse 1s infinite}
+.clock{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--gold);min-width:80px;text-align:right}
+.sel{background:var(--card);border:1px solid var(--brd);color:var(--text);padding:7px 12px;border-radius:7px;font-size:14px;font-family:'Rajdhani',sans-serif;outline:none;cursor:pointer}
+.lang-tog{display:flex;gap:3px;background:var(--card);border:1px solid var(--brd);padding:3px;border-radius:7px}
+.lbtn{padding:5px 12px;border-radius:4px;border:none;cursor:pointer;font-size:12px;font-weight:700;font-family:'Rajdhani',sans-serif;transition:all .2s}
+
+/* ── TICKER ── */
+.tkr-wrap{background:#060b1e;border-bottom:1px solid var(--brd);padding:8px 0;overflow:hidden;white-space:nowrap}
+.tkr-inner{display:inline-block;animation:ticker 50s linear infinite}
+.ti{display:inline-block;padding:0 32px;font-size:13px;color:var(--muted)}
+.ti b{margin-right:5px;color:var(--gold)}.up{color:#22c55e}.dn{color:#ef4444}.wn{color:#f59e0b}
+
+/* ── TABS ── */
+.tabs{display:flex;background:#060b1e;border-bottom:2px solid var(--brd);padding:0 28px;overflow-x:auto}
+.tab{padding:13px 20px;border:none;border-bottom:3px solid transparent;background:transparent;color:var(--muted);font-size:14px;font-weight:600;font-family:'Rajdhani',sans-serif;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tab:hover{color:var(--text)}.tab.active{color:var(--gold);border-bottom-color:var(--gold);font-weight:700}
+
+/* ── MAIN ── */
+.main{padding:22px 28px;max-width:1700px;margin:0 auto}
+
+/* ── KPI ── */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:17px 15px;transition:transform .2s;cursor:default}
+.kpi:hover{transform:translateY(-3px)}
+.kpi-icon{font-size:22px;margin-bottom:6px}
+.kpi-val{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700}
+.kpi-label{font-size:13px;color:var(--muted);margin-top:3px;font-weight:600}
+.kpi-sub{font-size:11px;margin-top:2px;opacity:.65}
+.kpi-bar{height:3px;border-radius:2px;background:var(--dim);margin-top:9px;overflow:hidden}
+.kpi-bar-fill{height:100%;border-radius:2px}
+
+/* ── SECTION TITLE ── */
+.stitle{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:var(--gold);letter-spacing:2px;margin-bottom:13px;display:flex;align-items:center;gap:10px;text-transform:uppercase}
+.stitle::after{content:'';flex:1;height:1px;background:linear-gradient(to right,var(--brd),transparent)}
+
+/* ── GRIDS ── */
+.g21{display:grid;grid-template-columns:2fr 1fr;gap:15px;margin-bottom:18px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:15px;margin-bottom:18px}
+.panel{background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:20px;position:relative;overflow:hidden}
+.panel::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);opacity:.18}
+
+/* ── HEATMAP ── */
+.heatmap{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:8px}
+.hcell{padding:8px 4px;border-radius:7px;cursor:pointer;text-align:center;transition:all .22s;border:1px solid transparent}
+.hcell:hover{transform:scale(1.1);z-index:2;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+.hcell.sel{border-width:2px}
+.hname{font-size:10px;font-weight:700;line-height:1.2;margin-bottom:3px}
+.hval{font-size:12px;font-weight:700;margin-bottom:3px}
+.hbar{width:100%;height:3px;border-radius:2px;background:rgba(255,255,255,.1)}
+.hbar-fill{height:100%;border-radius:2px}
+
+/* ── DIST INFO ── */
+.dist-info{background:rgba(201,162,39,.05);border:1px solid rgba(201,162,39,.2);border-radius:10px;padding:15px;margin-top:12px;animation:fadeUp .3s ease}
+.dist-info-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.dstat{text-align:center;background:rgba(0,0,0,.25);border-radius:7px;padding:9px 5px}
+.dstat-val{font-family:'JetBrains Mono',monospace;font-size:17px;font-weight:700;color:var(--gold)}
+.dstat-lbl{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* ── ALERTS ── */
+.alert-feed{max-height:370px;overflow-y:auto;display:flex;flex-direction:column;gap:8px}
+.aitem{padding:10px 12px;border-left:4px solid;border-radius:0 8px 8px 0;display:flex;gap:9px;animation:fadeUp .3s ease}
+.aitem:hover{background:rgba(255,255,255,.02)}
+.aicon{font-size:16px;flex-shrink:0;margin-top:1px}
+.abody{flex:1}
+.atype{font-size:11px;font-weight:700;letter-spacing:.8px;margin-bottom:1px}
+.amsg{font-size:13px;color:#a0b8d8;line-height:1.4}
+.ameta{font-size:11px;color:var(--muted);margin-top:2px}
+.atime{font-size:11px;color:var(--muted);white-space:nowrap;margin-left:5px}
+
+/* ── BADGE ── */
+.badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.4px;display:inline-block}
+
+/* ── RISK MODAL ── */
+#riskModal{display:none;position:fixed;inset:0;z-index:800;background:rgba(0,0,0,.7);align-items:center;justify-content:center}
+#riskModal.show{display:flex}
+.risk-modal-box{background:var(--card);border:1px solid var(--gold);border-radius:14px;padding:28px 32px;width:460px;max-width:94vw;animation:loginPop .3s ease;box-shadow:0 0 40px rgba(201,162,39,.2)}
+.risk-modal-close{float:right;background:none;border:none;color:var(--muted);font-size:20px;cursor:pointer;line-height:1}
+.risk-modal-close:hover{color:var(--text)}
+.risk-factor-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid rgba(30,50,96,.4)}
+.risk-factor-row:last-child{border-bottom:none}
+.rfactor-bar{height:8px;border-radius:4px;background:var(--dim);overflow:hidden;width:120px}
+.rfactor-fill{height:100%;border-radius:4px;transition:width 1s}
+
+/* ── DISTRICT CARDS ── */
+.dc{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.dcard{background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:15px;cursor:pointer;transition:all .2s}
+.dcard:hover{border-color:var(--gold);transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.dcs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:9px 0}
+.dcs-val{font-size:15px;font-weight:700;text-align:center}
+.dcs-lbl{font-size:10px;color:var(--muted);text-align:center;margin-top:1px}
+.prog{height:4px;border-radius:2px;background:var(--dim);overflow:hidden;margin-top:7px}
+.prog-fill{height:100%;border-radius:2px}
+
+/* ── BOOTH TABLE ── */
+.btw{overflow-x:auto;border-radius:10px;border:1px solid var(--brd)}
+.btable{width:100%;border-collapse:collapse;font-size:14px}
+.btable th{padding:11px 13px;text-align:left;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.8px;background:#060b1e;border-bottom:2px solid var(--brd);white-space:nowrap;text-transform:uppercase}
+.btable td{padding:11px 13px;border-bottom:1px solid rgba(30,50,96,.35);transition:background .15s}
+.btable tr:hover td{background:rgba(201,162,39,.03)}
+.btable tr.cr td{background:rgba(239,68,68,.04)}
+
+/* ── NLP ── */
+.citem{background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:14px;margin-bottom:9px;transition:border-color .2s}
+.citem:hover{border-color:rgba(201,162,39,.3)}
+.ctext{font-size:15px;color:#b0c8e8;line-height:1.55;margin-bottom:9px}
+.cmeta{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.sbar{height:5px;border-radius:3px;background:var(--dim);overflow:hidden;width:65px;display:inline-block;vertical-align:middle;margin-left:4px}
+.sbar-fill{height:100%;border-radius:3px}
+
+/* ── MAP ── */
+#geoMap{height:500px;border-radius:10px;border:1px solid var(--brd);z-index:1}
+.leaflet-popup-content-wrapper{background:#0f1835!important;border:1px solid #c9a227!important;border-radius:8px!important;color:#eef2ff!important;box-shadow:0 4px 20px rgba(0,0,0,.6)!important}
+.leaflet-popup-tip{background:#0f1835!important}
+.leaflet-popup-content{color:#eef2ff!important;font-family:'Rajdhani',sans-serif!important;font-size:14px!important}
+
+/* ── AI CHAT ── */
+.chat-box{display:flex;flex-direction:column;height:580px;border:1px solid var(--brd);border-radius:12px;overflow:hidden;background:var(--card)}
+.chat-hdr{padding:12px 20px;border-bottom:1px solid var(--brd);background:#060b1e;display:flex;align-items:center;gap:10px}
+.chat-dot{width:9px;height:9px;border-radius:50%;background:#22c55e;animation:pulse 2s infinite}
+.chat-msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px}
+.msg{display:flex;gap:10px;animation:fadeUp .3s ease}
+.msg.u{flex-direction:row-reverse}
+.mavatar{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;border:1px solid var(--brd)}
+.mbubble{max-width:78%;padding:11px 15px;border-radius:12px;font-size:14px;line-height:1.6;white-space:pre-wrap}
+.msg.ai .mbubble{background:var(--surf);border:1px solid var(--brd);color:#b0c8e8;border-radius:3px 12px 12px 12px}
+.msg.u .mbubble{background:linear-gradient(135deg,#1a3a8f,#0d2260);color:var(--text);border-radius:12px 3px 12px 12px}
+.typing{display:flex;gap:5px;align-items:center;padding:11px 15px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--gold);animation:pulse 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+.chat-inp-row{padding:12px 18px;border-top:1px solid var(--brd);background:#060b1e;display:flex;gap:9px}
+.chat-inp{flex:1;background:var(--card);border:1px solid var(--brd);color:var(--text);padding:10px 15px;border-radius:8px;font-size:14px;font-family:'Rajdhani',sans-serif;outline:none;transition:border-color .2s}
+.chat-inp:focus{border-color:var(--gold)}
+.csend{background:linear-gradient(135deg,#c9a227,#9a7c1a);border:none;color:#000;padding:10px 22px;border-radius:8px;font-size:13px;font-weight:700;font-family:'Rajdhani',sans-serif;cursor:pointer;letter-spacing:.5px}
+.csend:disabled{opacity:.4;cursor:not-allowed}
+.qq{background:var(--surf);border:1px solid var(--brd);color:var(--muted);padding:8px 12px;border-radius:7px;font-size:13px;cursor:pointer;transition:all .2s;text-align:left;font-family:'Rajdhani',sans-serif;display:block;width:100%;margin-bottom:6px}
+.qq:hover{border-color:var(--gold);color:var(--text);background:rgba(201,162,39,.06)}
+
+/* ── EROW ── */
+.erow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(30,50,96,.35);font-size:13px}
+.erow:last-child{border-bottom:none}
+
+/* ── DONUT ── */
+.donut-wrap{display:flex;align-items:center;gap:20px}
+.dlegend{display:flex;flex-direction:column;gap:9px}
+.litem{display:flex;align-items:center;gap:8px}
+.ldot{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+
+/* ── FOOTER ── */
+.footer{padding:12px 28px;border-top:1px solid var(--brd);display:flex;justify-content:space-between;font-size:12px;color:var(--muted);background:#060b1e;margin-top:26px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}.g21{grid-template-columns:1fr}.heatmap{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,1fr)}.g2,.g3{grid-template-columns:1fr}.dc{grid-template-columns:1fr}.main{padding:14px}.heatmap{grid-template-columns:repeat(3,1fr)}.tabs{padding:0 12px}.hdr{padding:0 14px;height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px}}
+</style>
+</head>
+<body>
+
+<!-- ════ LOGIN SCREEN ════ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-tricolor"></div>
+    <div class="login-emblem"><div>☸️</div></div>
+    <div class="login-title">ELECTION INTELLIGENCE PLATFORM</div>
+    <div class="login-sub">Maharashtra State Election Department<br>Authorized Personnel Only</div>
+    <label class="login-label">Username</label>
+    <input class="login-input" type="text" id="loginUser" placeholder="Enter username" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <label class="login-label">Password</label>
+    <input class="login-input" type="password" id="loginPass" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"/>
+    <button class="login-btn" onclick="doLogin()">SECURE LOGIN →</button>
+    <div class="login-error" id="loginErr"></div>
+    <div class="login-hint">
+      CEO: <b>ceo</b> / <b>Maha@2025</b> &nbsp;|&nbsp;
+      DEO: <b>deo</b> / <b>DEO@2025</b> &nbsp;|&nbsp;
+      Observer: <b>obs</b> / <b>Obs@2025</b>
+    </div>
+  </div>
+</div>
+
+<!-- ════ RISK MODAL ════ -->
+<div id="riskModal">
+  <div class="risk-modal-box">
+    <button class="risk-modal-close" onclick="closeRisk()">✕</button>
+    <div id="riskModalContent"></div>
+  </div>
+</div>
+
+<!-- ════ DASHBOARD (hidden until login) ════ -->
+<div id="dashboardWrap" style="display:none">
+  <div class="scanline"></div>
+  <div class="tricolor"></div>
+  <div class="gov-bar">
+    <span>भारत निर्वाचन आयोग — Election Commission of India</span>
+    <span id="govDate"></span>
+    <span id="loggedRole">Maharashtra General Election — Monitoring Dashboard</span>
+  </div>
+  <div class="hdr">
+    <div style="display:flex;align-items:center;gap:14px">
+      <div class="logo-emblem">☸️</div>
+      <div class="hdr-title">
+        <h1>ELECTION INTELLIGENCE & MONITORING PLATFORM</h1>
+        <p>Maharashtra State Election Department — Real-Time Command & Control Centre</p>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+      <div class="live-badge"><div class="live-dot"></div><span style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#ff3b3b;letter-spacing:2px">LIVE</span></div>
+      <div class="clock" id="clk">--:--:--</div>
+      <select class="sel" id="roleSelUI" onchange="setRole(this.value)">
+        <option value="CEO">👔 CEO</option>
+        <option value="DEO">🏛️ DEO</option>
+        <option value="OBS">👁️ Observer</option>
+      </select>
+      <div class="lang-tog">
+        <button class="lbtn" id="bEN" onclick="setLang('en')" style="background:var(--gold);color:#000">EN</button>
+        <button class="lbtn" id="bMR" onclick="setLang('mr')" style="background:transparent;color:#7a8eb5">मर</button>
+      </div>
+      <button onclick="logout()" style="background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#ef4444;padding:6px 14px;border-radius:7px;font-size:13px;font-weight:700;cursor:pointer;font-family:'Rajdhani',sans-serif">Logout</button>
+    </div>
+  </div>
+  <div class="tkr-wrap"><div class="tkr-inner" id="tkr"></div></div>
+  <div class="tabs">
+    <button class="tab active" onclick="go('ov',this)">📊 Overview</button>
+    <button class="tab" onclick="go('geo',this)">🗺️ Geo Map</button>
+    <button class="tab" onclick="go('di',this)">🏛️ District Summary</button>
+    <button class="tab" onclick="go('dd',this)">🔍 Drill-Down</button>
+    <button class="tab" onclick="go('nl',this)">🧠 NLP Analysis</button>
+    <button class="tab" onclick="go('ai',this)">🤖 AI Assistant</button>
+  </div>
+  <div class="main" id="mc"></div>
+  <div class="footer">
+    <span>🔒 Maharashtra State Election Dept — EIMP v3.1 | For Authorized Personnel Only | © ECI 2025</span>
+    <span>AES-256 | RBAC | Full Audit Log | NIC/MeghRaj | ECI Compliant</span>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════
+// LOGIN
+// ══════════════════════════════════════════
+var CREDENTIALS = {
+  'ceo':{'pass':'Maha@2025','role':'CEO'},
+  'deo':{'pass':'DEO@2025','role':'DEO'},
+  'obs':{'pass':'Obs@2025','role':'OBS'}
+};
+var ROLE = 'CEO', LANG = 'en';
+
+function doLogin(){
+  var u = document.getElementById('loginUser').value.trim().toLowerCase();
+  var p = document.getElementById('loginPass').value;
+  var err = document.getElementById('loginErr');
+  if(!CREDENTIALS[u]){err.textContent='Invalid username.';return;}
+  if(CREDENTIALS[u].pass !== p){err.textContent='Incorrect password.';return;}
+  ROLE = CREDENTIALS[u].role;
+  document.getElementById('loginScreen').style.display='none';
+  document.getElementById('dashboardWrap').style.display='block';
+  document.getElementById('roleSelUI').value = ROLE;
+  document.getElementById('loggedRole').textContent = 'Logged in as: '+ROLE+' | Maharashtra Election Monitoring';
+  initDashboard();
+}
+function logout(){
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('dashboardWrap').style.display='none';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+  document.getElementById('loginErr').textContent='';
+}
+
+// ══════════════════════════════════════════
+// MAHARASHTRA DISTRICT COORDINATES
+// ══════════════════════════════════════════
+var DIST_GEO = {
+  "Pune":[18.52,73.86],"Mumbai City":[18.96,72.82],"Mumbai Suburban":[19.12,72.87],
+  "Nashik":[20.01,73.79],"Nagpur":[21.15,79.09],"Thane":[19.21,72.97],
+  "Aurangabad":[19.88,75.34],"Solapur":[17.69,75.91],"Kolhapur":[16.70,74.24],
+  "Satara":[17.69,74.00],"Sangli":[16.86,74.57],"Raigad":[18.52,73.18],
+  "Ratnagiri":[17.00,73.30],"Sindhudurg":[16.35,73.75],"Palghar":[19.70,72.77],
+  "Ahmednagar":[19.09,74.74],"Jalgaon":[21.00,75.57],"Dhule":[20.90,74.78],
+  "Nandurbar":[21.37,74.24],"Buldhana":[20.53,76.18],"Akola":[20.71,77.00],
+  "Washim":[20.11,77.14],"Amravati":[20.93,77.75],"Yavatmal":[20.39,78.12],
+  "Wardha":[20.75,78.60],"Nanded":[19.15,77.32],"Hingoli":[19.72,77.15],
+  "Parbhani":[19.27,76.78],"Latur":[18.40,76.56],"Osmanabad":[18.18,76.04],
+  "Beed":[18.99,75.76],"Jalna":[19.84,75.89],"Bhandara":[21.17,79.65],
+  "Gondia":[21.46,80.20],"Chandrapur":[19.96,79.30],"Gadchiroli":[20.18,80.00]
+};
+
+// ══════════════════════════════════════════
+// DATA ENGINE
+// ══════════════════════════════════════════
+var DN = Object.keys(DIST_GEO);
+var CATS = ["Bribery","Hate Speech","Paid News","Campaign Violation","Normal"];
+var CC = {"Bribery":"#ef4444","Hate Speech":"#f97316","Paid News":"#a78bfa","Campaign Violation":"#f472b6","Normal":"#22c55e"};
+
+// Complaints with CORRECT language detection
+var COMPL_POOL = [
+  {text:"मतदान केंद्रावर पैसे वाटप होत आहे",lang:"Marathi"},
+  {text:"भ्रष्टाचार चालू आहे, मतदारांना धमकी दिली जात आहे",lang:"Marathi"},
+  {text:"Voters being intimidated near booth 47",lang:"English"},
+  {text:"Cash distribution spotted near polling station",lang:"English"},
+  {text:"EVM tampering allegation at booth 23",lang:"English"},
+  {text:"Booth capturing attempt foiled by police",lang:"English"},
+  {text:"मतदारांना धमकी दिली जात आहे",lang:"Marathi"},
+  {text:"Campaign violation within 100m of booth",lang:"English"},
+  {text:"Fake voter list discovered at booth",lang:"English"},
+  {text:"Candidate vehicle distributing cash near polls",lang:"English"},
+  {text:"मतदान यादीत फेरफार केल्याचा आरोप",lang:"Marathi"},
+  {text:"मतदान केंद्रावर गर्दी नियंत्रणाबाहेर गेली",lang:"Marathi"},
+  {text:"Media blocked from accessing polling station",lang:"English"},
+  {text:"Paid news being circulated on social media",lang:"English"},
+  {text:"मतदारांना पैसे देऊन मतदान करवले जात आहे",lang:"Marathi"},
+  {text:"False information about polling timings spread",lang:"English"},
+  {text:"Illegal assembly near booth premises",lang:"English"},
+  {text:"मतदान यंत्रात बिघाड झाल्याची तक्रार",lang:"Marathi"}
+];
+
+function r(a,b){return Math.floor(Math.random()*(b-a+1))+a;}
+function f(a,b){return +(Math.random()*(b-a)+a).toFixed(1);}
+function RC(c){return c==="CRITICAL"?"#ef4444":c==="MEDIUM"?"#f59e0b":"#22c55e";}
+function RB(c){return c==="CRITICAL"?"rgba(239,68,68,.15)":c==="MEDIUM"?"rgba(245,158,11,.15)":"rgba(34,197,94,.1)";}
+function TC(v){return v>65?"#22c55e":v>45?"#f59e0b":"#ef4444";}
+function pad(n){return String(n).padStart(3,'0');}
+
+function mkBooth(di,bi,i){
+  var reg=r(900,1400), poll=r(320,reg);
+  var to=+((poll/reg)*100).toFixed(1);
+  var comp=r(0,14), sens=Math.random()>.76, eok=Math.random()>.05;
+  var dev=Math.abs(to-63)/63*35;
+  var compF=comp/14*25;
+  var sensF=sens?20:0;
+  var evmF=!eok?5:0;
+  var socialF=f(0,15);
+  var rs=Math.min(+(dev+compF+sensF+evmF+socialF).toFixed(1),98);
+  return{
+    id:di+'-'+bi+'-'+i, num:pad(i+1),
+    registered:reg, polled:poll, turnout:to,
+    complaints:comp, sensitive:sens,
+    evmStatus:eok?'OK':'FAULT',
+    riskScore:rs,
+    riskClass:rs>55?'CRITICAL':rs>30?'MEDIUM':'LOW',
+    riskBreakdown:{
+      turnoutDeviation:+dev.toFixed(1),
+      complaintDensity:+compF.toFixed(1),
+      sensitiveBooth:sensF,
+      evmAnomaly:evmF,
+      socialSignal:+socialF.toFixed(1)
+    }
+  };
+}
+
+function buildData(){
+  // Force CRITICAL for specific districts by index
+  var CRITICAL_FORCE = [4,6,14,25,29,34,35]; // Nagpur, Aurangabad, Palghar, Nanded, Osmanabad, Chandrapur, Gadchiroli
+  return DN.map(function(name,di){
+    var isForced = CRITICAL_FORCE.indexOf(di) > -1;
+    var blocks = [];
+    for(var bi=0;bi<r(6,10);bi++){
+      var booths=[];
+      for(var i=0;i<r(8,18);i++) booths.push(mkBooth(di,bi,i));
+      if(isForced){
+        booths.forEach(function(bt){
+          if(Math.random()>.4){
+            bt.riskScore = Math.min(bt.riskScore + r(20,40), 98);
+            bt.riskClass = 'CRITICAL';
+            bt.riskBreakdown.complaintDensity = Math.min(bt.riskBreakdown.complaintDensity + r(10,15), 25);
+            bt.riskBreakdown.socialSignal = Math.min(bt.riskBreakdown.socialSignal + r(8,12), 15);
+          }
+        });
+      }
+      var tr=booths.reduce(function(s,b){return s+b.registered;},0);
+      var tp=booths.reduce(function(s,b){return s+b.polled;},0);
+      var aR=+(booths.reduce(function(s,b){return s+b.riskScore;},0)/booths.length).toFixed(1);
+      blocks.push({
+        id:'BL-'+di+'-'+bi, name:'Block '+(bi+1), booths:booths,
+        registered:tr, polled:tp, turnout:+((tp/tr)*100).toFixed(1),
+        complaints:booths.reduce(function(s,b){return s+b.complaints;},0),
+        criticalBooths:booths.filter(function(b){return b.riskClass==='CRITICAL';}).length,
+        riskScore:aR
+      });
+    }
+    var dr=blocks.reduce(function(s,b){return s+b.registered;},0);
+    var dp=blocks.reduce(function(s,b){return s+b.polled;},0);
+    var aD=+(blocks.reduce(function(s,b){return s+b.riskScore;},0)/blocks.length).toFixed(1);
+    if(isForced) aD = Math.min(Math.max(aD, 58) + r(0,15), 92);
+    return{
+      id:'D-'+di, name:name, blocks:blocks,
+      registered:dr, polled:dp,
+      turnout:+((dp/dr)*100).toFixed(1),
+      complaints:blocks.reduce(function(s,b){return s+b.complaints;},0),
+      criticalBooths:blocks.reduce(function(s,b){return s+b.criticalBooths;},0),
+      riskScore:+aD.toFixed(1),
+      riskClass:aD>55?'CRITICAL':aD>30?'MEDIUM':'LOW',
+      evmFaults:blocks.reduce(function(s,b){return s+b.booths.filter(function(bt){return bt.evmStatus==='FAULT';}).length;},0),
+      riskBreakdown:{
+        turnoutDeviation:+(blocks.reduce(function(s,b){return s+b.booths.reduce(function(s2,bt){return s2+bt.riskBreakdown.turnoutDeviation;},0)/b.booths.length;},0)/blocks.length).toFixed(1),
+        complaintDensity:+(blocks.reduce(function(s,b){return s+b.booths.reduce(function(s2,bt){return s2+bt.riskBreakdown.complaintDensity;},0)/b.booths.length;},0)/blocks.length).toFixed(1),
+        sensitiveBooth:+(blocks.reduce(function(s,b){return s+b.booths.reduce(function(s2,bt){return s2+bt.riskBreakdown.sensitiveBooth;},0)/b.booths.length;},0)/blocks.length).toFixed(1),
+        evmAnomaly:+(blocks.reduce(function(s,b){return s+b.booths.reduce(function(s2,bt){return s2+bt.riskBreakdown.evmAnomaly;},0)/b.booths.length;},0)/blocks.length).toFixed(1),
+        socialSignal:+(blocks.reduce(function(s,b){return s+b.booths.reduce(function(s2,bt){return s2+bt.riskBreakdown.socialSignal;},0)/b.booths.length;},0)/blocks.length).toFixed(1)
+      }
+    };
+  });
+}
+
+function buildHourly(){
+  var hrs=[7,8,9,10,11,12,13,14,15,16,17,18],c=0,out=[];
+  hrs.forEach(function(h){var peak=(h>=9&&h<=11)||(h>=16&&h<=17);c=Math.min(c+(peak?r(7,12):r(3,7)),80);out.push({hour:h+':00',turnout:c,predicted:Math.min(c+f(.5,2.5),82)});});
+  return out;
+}
+function buildAlerts(D){
+  var out=[];
+  D.forEach(function(d){
+    if(d.riskClass==='CRITICAL') out.push({type:'CRITICAL RISK',district:d.name,msg:'Risk score '+d.riskScore+' — '+d.criticalBooths+' critical booths flagged by AI model',time:r(2,55)+'m ago',icon:'⚠️',col:'#ef4444'});
+    if(d.evmFaults>0) out.push({type:'EVM FAULT',district:d.name,msg:d.evmFaults+' EVM unit(s) fault — replacement teams dispatched',time:r(5,90)+'m ago',icon:'🔴',col:'#f97316'});
+    if(d.complaints>60) out.push({type:'COMPLAINT SURGE',district:d.name,msg:d.complaints+' complaints logged — NLP analysis active',time:r(10,120)+'m ago',icon:'📋',col:'#a78bfa'});
+  });
+  return out.sort(function(){return Math.random()-.5;}).slice(0,13);
+}
+function buildComplaints(){
+  var out=[];
+  for(var i=0;i<18;i++){
+    var pool = COMPL_POOL[i % COMPL_POOL.length];
+    out.push({
+      id:i, text:pool.text, lang:pool.lang,
+      district:DN[r(0,35)], category:CATS[r(0,4)],
+      confidence:f(73,99)/100, severity:f(1,9.8),
+      time:r(2,180)+'m ago'
+    });
+  }
+  return out;
+}
+
+// ══════════════════════════════════════════
+// GLOBALS (built after login)
+// ══════════════════════════════════════════
+var DATA,HOURLY,ALERTS,COMPLAINTS,TB,TR,TP,ST,TC2,TE,TCo,LC,MC2,SD,SB,CT,MAP_OBJ,MAP_MARKERS;
+
+function initDashboard(){
+  DATA = buildData(); HOURLY = buildHourly();
+  ALERTS = buildAlerts(buildData()); COMPLAINTS = buildComplaints();
+  TB = DATA.reduce(function(s,d){return s+d.blocks.reduce(function(s2,b){return s2+b.booths.length;},0);},0);
+  TR = DATA.reduce(function(s,d){return s+d.registered;},0);
+  TP = DATA.reduce(function(s,d){return s+d.polled;},0);
+  ST = ((TP/TR)*100).toFixed(1);
+  TC2 = DATA.reduce(function(s,d){return s+d.criticalBooths;},0);
+  TE  = DATA.reduce(function(s,d){return s+d.evmFaults;},0);
+  TCo = DATA.reduce(function(s,d){return s+d.complaints;},0);
+  LC  = DATA.reduce(function(s,d){return s+d.blocks.reduce(function(s2,b){return s2+b.booths.filter(function(bt){return bt.riskClass==='LOW';}).length;},0);},0);
+  MC2 = DATA.reduce(function(s,d){return s+d.blocks.reduce(function(s2,b){return s2+b.booths.filter(function(bt){return bt.riskClass==='MEDIUM';}).length;},0);},0);
+  SD=null; SB=null; CT='ov'; MAP_OBJ=null; MAP_MARKERS=[];
+
+  // Init ticker
+  var items=DATA.slice(0,12).map(function(d){var cl=d.turnout>60?'up':d.turnout>45?'wn':'dn';return'<span class="ti"><b>'+d.name+':</b><span class="'+cl+'">'+d.turnout+'%</span></span>';});
+  items.push('<span class="ti"><b>State Turnout:</b><span class="up">'+ST+'%</span></span>');
+  items.push('<span class="ti"><b>Critical:</b><span class="dn">'+TC2+' booths</span></span>');
+  items.push('<span class="ti"><b>EVM Faults:</b><span class="wn">'+TE+'</span></span>');
+  var h=items.join(''); document.getElementById('tkr').innerHTML=h+h;
+
+  // Date
+  document.getElementById('govDate').textContent=new Date().toLocaleDateString('en-IN',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+
+  // Tab state
+  document.querySelectorAll('.tab').forEach(function(t,i){if(i===0)t.classList.add('active');else t.classList.remove('active');});
+  renderTab('ov');
+}
+
+// Clock
+setInterval(function(){var el=document.getElementById('clk');if(el)el.textContent=new Date().toLocaleTimeString('en-IN');},1000);
+
+// ══════════════════════════════════════════
+// LANG / ROLE
+// ══════════════════════════════════════════
+var STR={
+  en:{ph:'Ask AI — turnout, risk, EVM, briefing...',send:'SEND',sd:'Select District',sb:'Select Block',src:'Search districts...'},
+  mr:{ph:'AI ला विचारा — मतदान, जोखीम, EVM...',send:'पाठवा',sd:'जिल्हा निवडा',sb:'ब्लॉक निवडा',src:'जिल्हा शोधा...'}
+};
+function S(k){return(STR[LANG]||STR.en)[k]||k;}
+function setLang(l){
+  LANG=l;
+  document.getElementById('bEN').style.cssText=l==='en'?'background:var(--gold);color:#000':'background:transparent;color:#7a8eb5';
+  document.getElementById('bMR').style.cssText=l==='mr'?'background:var(--gold);color:#000':'background:transparent;color:#7a8eb5';
+  if(CT) renderTab(CT);
+}
+function setRole(v){ROLE=v;document.getElementById('loggedRole').textContent='Logged in as: '+v+' | Maharashtra Election Monitoring';}
+
+// ══════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════
+function go(tab,btn){
+  document.querySelectorAll('.tab').forEach(function(t){t.classList.remove('active');});
+  btn.classList.add('active');
+  CT=tab;
+  renderTab(tab);
+}
+function renderTab(t){
+  if(MAP_OBJ && t!=='geo'){try{MAP_OBJ.remove();}catch(e){}MAP_OBJ=null;}
+  var c=document.getElementById('mc');
+  c.innerHTML='';
+  if(t==='ov') OV(c);
+  else if(t==='geo') GEO(c);
+  else if(t==='di') DI(c);
+  else if(t==='dd') DD(c);
+  else if(t==='nl') NL(c);
+  else if(t==='ai') AI(c);
+}
+
+// ══════════════════════════════════════════
+// RISK MODAL
+// ══════════════════════════════════════════
+function showRisk(di){
+  var d = di !== undefined ? DATA[di] : null;
+  if(!d) return;
+  var rb = d.riskBreakdown;
+  var factors = [
+    {name:'Turnout Deviation',val:rb.turnoutDeviation,max:35,desc:'How far turnout deviates from 63% expected baseline'},
+    {name:'Complaint Density',val:rb.complaintDensity,max:25,desc:'Weighted density of complaints filed in this district'},
+    {name:'Sensitive Booth %',val:rb.sensitiveBooth,max:20,desc:'% of booths marked as sensitive / vulnerable'},
+    {name:'EVM Anomaly',val:rb.evmAnomaly,max:5,desc:'Score from EVM faults and malfunction reports'},
+    {name:'Social Signal',val:rb.socialSignal,max:15,desc:'AI analysis of social media / field intelligence'}
+  ];
+  var col = RC(d.riskClass);
+  document.getElementById('riskModalContent').innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">'+
+    '<div><div style="font-size:18px;font-weight:700;color:#eef2ff">'+d.name+' — Risk Breakdown</div>'+
+    '<div class="badge" style="color:'+col+';background:'+RB(d.riskClass)+';margin-top:5px">'+d.riskClass+' RISK — Score: '+d.riskScore+'/100</div></div>'+
+    '</div>'+
+    '<div style="font-size:13px;color:#7a8eb5;margin-bottom:16px">The AI risk score is calculated from 5 weighted factors. Click any factor to learn more.</div>'+
+    factors.map(function(f){
+      var pct = Math.min((f.val/f.max)*100,100);
+      var fcol = f.val/f.max > .7 ? '#ef4444' : f.val/f.max > .4 ? '#f59e0b' : '#22c55e';
+      return '<div class="risk-factor-row">'+
+        '<div style="flex:1">'+
+          '<div style="font-size:14px;font-weight:700;color:#eef2ff">'+f.name+'</div>'+
+          '<div style="font-size:12px;color:#7a8eb5;margin-top:2px">'+f.desc+'</div>'+
+        '</div>'+
+        '<div style="display:flex;align-items:center;gap:12px;margin-left:16px">'+
+          '<div class="rfactor-bar"><div class="rfactor-fill" style="width:'+pct+'%;background:'+fcol+'"></div></div>'+
+          '<div style="font-size:14px;font-weight:700;color:'+fcol+';min-width:50px;text-align:right">'+f.val+'/'+f.max+'</div>'+
+        '</div>'+
+      '</div>';
+    }).join('')+
+    '<div style="margin-top:18px;padding:12px;background:rgba(201,162,39,.06);border-radius:8px;border:1px solid rgba(201,162,39,.2)">'+
+    '<div style="font-size:13px;color:var(--gold);font-weight:700;margin-bottom:4px">Registered Complaints ('+d.complaints+' total)</div>'+
+    COMPLAINTS.filter(function(cm){return cm.district===d.name;}).slice(0,3).map(function(cm){
+      return '<div style="font-size:13px;color:#b0c8e8;padding:4px 0;border-bottom:1px solid rgba(30,50,96,.3)">▸ '+cm.text+'<span style="color:'+CC[cm.category]+';margin-left:8px;font-size:11px;font-weight:700">'+cm.category+'</span></div>';
+    }).join('')+
+    (COMPLAINTS.filter(function(cm){return cm.district===d.name;}).length===0?'<div style="font-size:13px;color:#7a8eb5">No complaints registered for this district.</div>':'')+
+    '</div>';
+  document.getElementById('riskModal').classList.add('show');
+}
+function closeRisk(){document.getElementById('riskModal').classList.remove('show');}
+document.getElementById('riskModal').addEventListener('click',function(e){if(e.target===this)closeRisk();});
+
+// ══════════════════════════════════════════
+// CHART HELPERS
+// ══════════════════════════════════════════
+function areaChart(data,W,H){
+  var p={t:8,r:8,b:26,l:36},w=W-p.l-p.r,h=H-p.t-p.b;
+  var mx=Math.ceil(Math.max.apply(null,data.map(function(d){return d.predicted;}))/10)*10||80;
+  var pts=data.map(function(d,i){return{x:p.l+(i/(data.length-1))*w,y:p.t+h-(d.turnout/mx)*h};});
+  var pp=data.map(function(d,i){return{x:p.l+(i/(data.length-1))*w,y:p.t+h-(d.predicted/mx)*h};});
+  var path=pts.map(function(pt,i){return(i===0?'M':'L')+pt.x.toFixed(1)+' '+pt.y.toFixed(1);}).join(' ');
+  var pathP=pp.map(function(pt,i){return(i===0?'M':'L')+pt.x.toFixed(1)+' '+pt.y.toFixed(1);}).join(' ');
+  var area=path+' L'+(p.l+w).toFixed(1)+' '+(p.t+h)+' L'+p.l+' '+(p.t+h)+' Z';
+  var yl='',xl='';
+  for(var yi=0;yi<=4;yi++){var yv=Math.round(mx*yi/4),yy=p.t+h-(yv/mx)*h;yl+='<text x="'+(p.l-4)+'" y="'+(yy+4)+'" font-size="9" fill="#7a8eb5" text-anchor="end">'+yv+'%</text><line x1="'+p.l+'" y1="'+yy+'" x2="'+(p.l+w)+'" y2="'+yy+'" stroke="rgba(30,50,96,.4)" stroke-width="1" stroke-dasharray="3,3"/>';}
+  data.forEach(function(d,i){xl+='<text x="'+pts[i].x.toFixed(1)+'" y="'+(p.t+h+16)+'" font-size="9" fill="#7a8eb5" text-anchor="middle">'+d.hour+'</text>';});
+  var dots=pts.map(function(pt,i){return'<circle cx="'+pt.x.toFixed(1)+'" cy="'+pt.y.toFixed(1)+'" r="4" fill="#c9a227" stroke="#05091a" stroke-width="2"><title>'+data[i].hour+': '+data[i].turnout+'%</title></circle>';}).join('');
+  return'<svg width="100%" viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ag2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#c9a227" stop-opacity="0.3"/><stop offset="100%" stop-color="#c9a227" stop-opacity="0.02"/></linearGradient></defs>'+yl+xl+'<path d="'+area+'" fill="url(#ag2)"/><path d="'+path+'" fill="none" stroke="#c9a227" stroke-width="2.5" stroke-linejoin="round"/><path d="'+pathP+'" fill="none" stroke="#1a3a8f" stroke-width="2" stroke-dasharray="6,4" opacity="0.9"/>'+dots+'</svg>';
+}
+function donutChart(lo,me,cr,W){
+  var tot=lo+me+cr||1,R=60,cx=W/2,cy=78,sw=18,circ=2*Math.PI*R;
+  var segs=[{v:cr,c:'#ef4444'},{v:me,c:'#f59e0b'},{v:lo,c:'#22c55e'}],off=0;
+  var paths=segs.map(function(s){var d=(s.v/tot)*circ,p='<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="'+s.c+'" stroke-width="'+sw+'" stroke-dasharray="'+d.toFixed(2)+' '+(circ-d).toFixed(2)+'" stroke-dashoffset="'+(-off).toFixed(2)+'" transform="rotate(-90 '+cx+' '+cy+')"/>';off+=d;return p;}).join('');
+  return'<svg width="'+W+'" height="158" viewBox="0 0 '+W+' 158"><circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="none" stroke="#1e3260" stroke-width="'+sw+'"/>'+paths+'<text x="'+cx+'" y="'+(cy-5)+'" text-anchor="middle" font-size="23" font-weight="700" fill="#eef2ff" font-family="JetBrains Mono,monospace">'+tot+'</text><text x="'+cx+'" y="'+(cy+14)+'" text-anchor="middle" font-size="10" fill="#7a8eb5">BOOTHS</text></svg>';
+}
+function hbar(lbl,val,mx,col,h){
+  var pct=Math.min((val/(mx||1))*100,100);
+  return'<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;margin-bottom:5px"><span style="font-size:14px;font-weight:600;color:#eef2ff">'+lbl+'</span><span style="font-size:14px;font-weight:700;color:'+col+'">'+val+'</span></div><div style="height:'+(h||11)+'px;background:#1a2d50;border-radius:4px;overflow:hidden"><div style="width:'+pct+'%;height:100%;background:'+col+';border-radius:4px;transition:width 1s"></div></div></div>';
+}
+function vbars(data,H){
+  var mx=Math.max.apply(null,data.map(function(d){return d.v;}))||1;
+  return'<div style="display:flex;align-items:flex-end;gap:6px;height:'+H+'px;padding-top:6px">'+data.map(function(d){var bh=Math.round((d.v/mx)*(H-36));return'<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="font-size:11px;font-weight:700;color:'+d.c+'">'+d.v+'</div><div style="width:100%;height:'+bh+'px;background:'+d.c+';border-radius:4px 4px 0 0;opacity:.85;cursor:pointer;transition:opacity .2s" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=.85" title="'+d.l+': '+d.v+'"></div><div style="font-size:9px;color:#7a8eb5;text-align:center;line-height:1.2">'+d.l+'</div></div>';}).join('')+'</div>';
+}
+
+// ══════════════════════════════════════════
+// OVERVIEW
+// ══════════════════════════════════════════
+function OV(c){
+  var kpis=[
+    ['🗺️','36','Total Districts','#c9a227','Maharashtra',100],
+    ['🏛️',TB.toLocaleString(),'Active Booths','#7dd3fc','State-wide',100],
+    ['📊',ST+'%','State Turnout','#22c55e','As of '+new Date().toLocaleTimeString('en-IN'),parseFloat(ST)],
+    ['⚠️',TC2,'Critical Booths','#ef4444','Require action',TC2/TB*100],
+    ['🔴',TE,'EVM Faults','#f97316','Under resolution',TE/TB*100],
+    ['📋',TCo.toLocaleString(),'Complaints Filed','#a78bfa','NLP processed',60]
+  ];
+  var kH='<div class="kpi-row">'+kpis.map(function(k){return'<div class="kpi" style="border-color:'+k[3]+'25"><div class="kpi-icon">'+k[0]+'</div><div class="kpi-val" style="color:'+k[3]+'">'+k[1]+'</div><div class="kpi-label">'+k[2]+'</div><div class="kpi-sub" style="color:'+k[3]+'70">'+k[4]+'</div><div class="kpi-bar"><div class="kpi-bar-fill" style="width:'+Math.min(k[5],100)+'%;background:'+k[3]+'"></div></div></div>';}).join('')+'</div>';
+
+  var hmH='<div class="panel"><div class="stitle">DISTRICT RISK HEATMAP<span style="font-size:11px;font-weight:500;margin-left:auto;margin-right:8px;color:#7a8eb5">Click district cell to see details · Click risk score for breakdown</span></div><div class="heatmap" id="hm">'+
+    DATA.map(function(d,i){
+      var nm=d.name.length>9?d.name.slice(0,8)+'…':d.name;
+      return'<div class="hcell" id="hc'+i+'" style="background:'+RB(d.riskClass)+';border-color:transparent" onclick="selD('+i+')" title="'+d.name+'\nTurnout: '+d.turnout+'%\nRisk: '+d.riskScore+'">'+
+        '<div class="hname" style="color:'+RC(d.riskClass)+'">'+nm+'</div>'+
+        '<div class="hval" style="color:'+TC(d.turnout)+'">'+d.turnout+'%</div>'+
+        '<div style="font-size:10px;color:'+RC(d.riskClass)+';cursor:pointer;font-weight:700" onclick="event.stopPropagation();showRisk('+i+')">⚡'+d.riskScore+'</div>'+
+        '<div class="hbar"><div class="hbar-fill" style="width:'+d.turnout+'%;background:'+TC(d.turnout)+'"></div></div>'+
+      '</div>';
+    }).join('')+
+  '</div><div id="dib"></div></div>';
+
+  var alH='<div class="panel"><div class="stitle">LIVE ALERT FEED</div><div class="alert-feed">'+
+    ALERTS.map(function(a){return'<div class="aitem" style="border-color:'+a.col+';background:'+a.col+'0e"><div class="aicon">'+a.icon+'</div><div class="abody"><div class="atype" style="color:'+a.col+'">'+a.type+'</div><div class="amsg">'+a.msg+'</div><div class="ameta">📍 '+a.district+'</div></div><div class="atime">'+a.time+'</div></div>';}).join('')+
+  '</div></div>';
+
+  var tH='<div class="panel"><div class="stitle">HOURLY TURNOUT TREND</div>'+areaChart(HOURLY,580,188)+'<div style="display:flex;gap:18px;margin-top:10px;font-size:12px;color:#7a8eb5"><span style="display:flex;align-items:center;gap:7px"><span style="width:22px;height:3px;background:#c9a227;display:inline-block;border-radius:2px"></span>Actual</span><span style="display:flex;align-items:center;gap:7px"><span style="width:22px;height:0;border-top:2px dashed #1a3a8f;display:inline-block"></span>Predicted</span></div></div>';
+
+  var tot=LC+MC2+TC2;
+  var rH='<div class="panel"><div class="stitle">RISK DISTRIBUTION</div><div class="donut-wrap">'+donutChart(LC,MC2,TC2,182)+'<div class="dlegend"><div class="litem"><div class="ldot" style="background:#ef4444"></div><span style="font-size:13px;color:#7a8eb5">Critical</span><span style="font-size:15px;font-weight:700;color:#ef4444;margin-left:10px">'+TC2+'</span></div><div class="litem"><div class="ldot" style="background:#f59e0b"></div><span style="font-size:13px;color:#7a8eb5">Medium</span><span style="font-size:15px;font-weight:700;color:#f59e0b;margin-left:10px">'+MC2+'</span></div><div class="litem"><div class="ldot" style="background:#22c55e"></div><span style="font-size:13px;color:#7a8eb5">Low Risk</span><span style="font-size:15px;font-weight:700;color:#22c55e;margin-left:10px">'+LC+'</span></div><div style="margin-top:14px;padding-top:12px;border-top:1px solid #1e3260"><div style="font-size:11px;color:#7a8eb5;margin-bottom:4px">Anomaly Detected</div><div style="font-size:17px;font-weight:700;color:#a78bfa">'+Math.floor(tot*.034)+' booths</div><div style="font-size:11px;color:#7a8eb5;margin-top:2px">Isolation Forest Model</div></div></div></div></div>';
+
+  var pd=[{l:'Pune',v:71,c:'#22c55e'},{l:'Nashik',v:66,c:'#c9a227'},{l:'Nagpur',v:64,c:'#7dd3fc'},{l:'Thane',v:69,c:'#22c55e'},{l:'Aurang.',v:58,c:'#f59e0b'},{l:'Solapur',v:54,c:'#f59e0b'},{l:'Nanded',v:49,c:'#f97316'},{l:'Gadch.',v:43,c:'#ef4444'}];
+  var prH='<div class="panel"><div class="stitle">PREDICTIVE ANALYTICS</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px"><div style="background:#060b1e;border-radius:9px;padding:14px;border:1px solid #1e3260"><div style="font-size:12px;color:#7a8eb5;margin-bottom:4px">EOD Turnout Forecast</div><div style="font-family:JetBrains Mono,monospace;font-size:27px;font-weight:700;color:#22c55e">68.4%</div><div style="font-size:11px;color:#22c55e50;margin-top:2px">85% Confidence Interval</div></div><div style="background:#060b1e;border-radius:9px;padding:14px;border:1px solid #1e3260"><div style="font-size:12px;color:#7a8eb5;margin-bottom:4px">Risk Escalation Prob.</div><div style="font-family:JetBrains Mono,monospace;font-size:27px;font-weight:700;color:#f59e0b">23.1%</div><div style="font-size:11px;color:#f59e0b50;margin-top:2px">Next 2-hour window</div></div></div>'+vbars(pd,135)+'<div style="font-size:11px;color:#7a8eb5;margin-top:7px;text-align:center">EOD forecast by district (%)</div></div>';
+
+  var ccat={};CATS.forEach(function(ct){ccat[ct]=0;});COMPLAINTS.forEach(function(cm){ccat[cm.category]=(ccat[cm.category]||0)+1;});
+  var cmx=Math.max.apply(null,Object.values(ccat));
+  var cbH='<div class="panel"><div class="stitle">COMPLAINT CATEGORIES</div>'+CATS.map(function(cat){return hbar(cat,ccat[cat],cmx,CC[cat]||'#888',13);}).join('')+'<div style="font-size:12px;color:#7a8eb5;margin-top:5px">'+COMPLAINTS.length+' analyzed • NLP accuracy 94.2%</div></div>';
+
+  c.innerHTML=kH+'<div class="g21">'+hmH+alH+'</div><div class="g2">'+tH+rH+'</div><div class="g2">'+prH+cbH+'</div>';
+}
+
+function selD(i){
+  SD=DATA[i];
+  document.querySelectorAll('.hcell').forEach(function(el){el.classList.remove('sel');el.style.borderColor='transparent';});
+  var el=document.getElementById('hc'+i);
+  if(el){el.classList.add('sel');el.style.borderColor=RC(SD.riskClass);}
+  var d=SD;
+  document.getElementById('dib').innerHTML=
+    '<div class="dist-info">'+
+    '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">'+
+      '<div style="font-size:18px;font-weight:700">'+d.name+' District</div>'+
+      '<div style="display:flex;gap:8px;align-items:center">'+
+        '<span class="badge" style="color:'+RC(d.riskClass)+';background:'+RB(d.riskClass)+'">'+d.riskClass+' RISK</span>'+
+        '<button onclick="showRisk('+i+')" style="background:rgba(201,162,39,.12);border:1px solid rgba(201,162,39,.3);color:var(--gold);padding:4px 12px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">⚡ Why Risky?</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="dist-info-grid">'+
+      [['Registered',d.registered.toLocaleString()],['Polled',d.polled.toLocaleString()],['Turnout',d.turnout+'%'],['Complaints',d.complaints],['EVM Faults',d.evmFaults]].map(function(it){return'<div class="dstat"><div class="dstat-val">'+it[1]+'</div><div class="dstat-lbl">'+it[0]+'</div></div>';}).join('')+
+    '</div>'+
+    '<div style="margin-top:10px;font-size:13px;color:#7a8eb5">'+d.blocks.length+' blocks | '+d.blocks.reduce(function(s,b){return s+b.booths.length;},0)+' booths — <span style="color:var(--gold);cursor:pointer;text-decoration:underline" onclick="goDrill('+i+')">Open Drill-Down →</span></div>'+
+    '</div>';
+}
+function goDrill(i){
+  SD=DATA[i];SB=null;
+  document.querySelectorAll('.tab').forEach(function(t,j){if(j===3)t.classList.add('active');else t.classList.remove('active');});
+  CT='dd';renderTab('dd');
+}
+
+// ══════════════════════════════════════════
+// GEO MAP
+// ══════════════════════════════════════════
+function GEO(c){
+  c.innerHTML=
+    '<div class="panel" style="margin-bottom:16px">'+
+    '<div class="stitle">MAHARASHTRA — LIVE DISTRICT MAP<span style="font-size:11px;font-weight:500;margin-left:auto;color:#7a8eb5">Click any marker for details · Filter by risk level</span></div>'+
+    '<div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap">'+
+      ['ALL','CRITICAL','MEDIUM','LOW'].map(function(flt){
+        var col=flt==='CRITICAL'?'#ef4444':flt==='MEDIUM'?'#f59e0b':flt==='LOW'?'#22c55e':'#c9a227';
+        return'<button id="mapBtn-'+flt+'" onclick="filterMap(\''+flt+'\')" style="padding:6px 16px;border-radius:20px;border:1px solid '+col+';background:'+(flt==='ALL'?col+'30':col+'15')+';color:'+col+';font-size:13px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif;transition:all .2s">'+flt+'</button>';
+      }).join('')+
+    '</div>'+
+    '<div id="geoMap"></div>'+
+    '</div>'+
+    '<div class="g3">'+
+      '<div class="panel"><div class="stitle">RISK SCORE BY DISTRICT</div>'+DATA.slice(0,12).map(function(d){return hbar(d.name.slice(0,14),d.riskScore,100,RC(d.riskClass),8);}).join('')+'</div>'+
+      '<div class="panel"><div class="stitle">TURNOUT COMPARISON</div>'+vbars(DATA.slice(0,10).map(function(d){return{l:d.name.slice(0,5),v:d.turnout,c:TC(d.turnout)};}),155)+'</div>'+
+      '<div class="panel"><div class="stitle">MAP LEGEND</div>'+
+        [['🔴','CRITICAL','Risk > 55 — Immediate action required'],['🟡','MEDIUM','Risk 31–55 — Enhanced monitoring'],['🟢','LOW','Risk ≤ 30 — Normal proceedings'],['⚪','EVM FAULT','EVM malfunction reported']].map(function(it){
+          return'<div style="display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid rgba(30,50,96,.35)">'+
+            '<span style="font-size:20px">'+it[0]+'</span>'+
+            '<div><div style="font-size:14px;font-weight:700">'+it[1]+'</div><div style="font-size:12px;color:#7a8eb5;margin-top:2px">'+it[2]+'</div></div>'+
+          '</div>';
+        }).join('')+
+      '</div>'+
+    '</div>';
+  setTimeout(function(){initMap();},120);
+}
+
+MAP_MARKERS=[];
+function initMap(){
+  if(MAP_OBJ){try{MAP_OBJ.remove();}catch(e){}}
+  var mapEl=document.getElementById('geoMap');
+  if(!mapEl)return;
+  var m=L.map('geoMap',{center:[19.5,76.5],zoom:7,zoomControl:true});
+  MAP_OBJ=m;
+  MAP_MARKERS=[];
+
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+    attribution:'© OpenStreetMap © CARTO',
+    subdomains:'abcd',maxZoom:18
+  }).addTo(m);
+
+  DATA.forEach(function(d,idx){
+    var geo=DIST_GEO[d.name];
+    if(!geo)return;
+    var col=RC(d.riskClass);
+    var size=d.riskClass==='CRITICAL'?24:d.riskClass==='MEDIUM'?18:14;
+    var glow=d.riskClass==='CRITICAL'?'0 0 12px '+col:'';
+    var icon=L.divIcon({
+      className:'',
+      html:'<div style="width:'+size+'px;height:'+size+'px;border-radius:50%;background:'+col+';border:2px solid #fff;box-shadow:'+glow+';cursor:pointer;display:flex;align-items:center;justify-content:center"></div>',
+      iconSize:[size,size],iconAnchor:[size/2,size/2]
+    });
+    var marker=L.marker(geo,{icon:icon}).addTo(m);
+    var evmStr=d.evmFaults>0?'<span style="color:#f97316;font-weight:700">⚠ '+d.evmFaults+' EVM fault(s)</span>':'<span style="color:#22c55e">✓ EVM OK</span>';
+    var distIdx=idx;
+    marker.bindPopup(
+      '<div style="min-width:210px">'+
+      '<div style="font-size:16px;font-weight:700;color:#c9a227;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #1e3260">'+d.name+' District</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">'+
+        '<div><div style="font-size:10px;color:#7a8eb5">TURNOUT</div><div style="font-size:18px;font-weight:700;color:'+TC(d.turnout)+'">'+d.turnout+'%</div></div>'+
+        '<div><div style="font-size:10px;color:#7a8eb5">RISK SCORE</div><div style="font-size:18px;font-weight:700;color:'+RC(d.riskClass)+'">'+d.riskScore+'</div></div>'+
+        '<div><div style="font-size:10px;color:#7a8eb5">COMPLAINTS</div><div style="font-size:15px;font-weight:600">'+d.complaints+'</div></div>'+
+        '<div><div style="font-size:10px;color:#7a8eb5">STATUS</div><div style="font-size:12px;font-weight:700;padding:2px 8px;border-radius:10px;color:'+col+';background:'+RB(d.riskClass)+';display:inline-block;margin-top:3px">'+d.riskClass+'</div></div>'+
+      '</div>'+
+      '<div style="font-size:12px;margin-bottom:10px">'+evmStr+'</div>'+
+      '<div style="display:flex;gap:6px">'+
+        '<button onclick="showRisk('+distIdx+');" style="flex:1;background:rgba(201,162,39,.15);border:1px solid rgba(201,162,39,.4);color:#c9a227;padding:5px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">⚡ Why Risky?</button>'+
+        '<button onclick="goDrill('+distIdx+');" style="flex:1;background:linear-gradient(135deg,#c9a227,#9a7c1a);border:none;color:#000;padding:5px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">Drill Down →</button>'+
+      '</div>'+
+      '</div>'
+    );
+    MAP_MARKERS.push({marker:marker,riskClass:d.riskClass,onMap:true,mapRef:m});
+  });
+}
+
+function filterMap(cls){
+  document.querySelectorAll('[id^="mapBtn-"]').forEach(function(btn){
+    var bc=btn.id.replace('mapBtn-','');
+    var col=bc==='CRITICAL'?'#ef4444':bc==='MEDIUM'?'#f59e0b':bc==='LOW'?'#22c55e':'#c9a227';
+    btn.style.background=(bc===cls||cls==='ALL'&&bc==='ALL')?col+'30':col+'15';
+  });
+  if(!MAP_OBJ)return;
+  MAP_MARKERS.forEach(function(obj){
+    try{
+      if(cls==='ALL'||obj.riskClass===cls){
+        if(!obj.onMap){obj.marker.addTo(MAP_OBJ);obj.onMap=true;}
+      } else {
+        if(obj.onMap){MAP_OBJ.removeLayer(obj.marker);obj.onMap=false;}
+      }
+    }catch(e){}
+  });
+}
+
+// ══════════════════════════════════════════
+// DISTRICT SUMMARY
+// ══════════════════════════════════════════
+function DI(c){
+  var sb='<div style="display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap">'+
+    '<input type="text" id="ds" placeholder="'+S('src')+'" oninput="fDists()" style="background:#0f1835;border:1px solid #1e3260;color:#eef2ff;padding:10px 15px;border-radius:8px;font-size:14px;font-family:Rajdhani,sans-serif;outline:none;width:240px"/>'+
+    '<div style="display:flex;gap:8px">'+
+      ['All','CRITICAL','MEDIUM','LOW'].map(function(flt){var col=flt==='CRITICAL'?'#ef4444':flt==='MEDIUM'?'#f59e0b':flt==='LOW'?'#22c55e':'#7a8eb5';return'<button onclick="filterDi(\''+flt+'\')" style="padding:6px 14px;border-radius:18px;border:1px solid '+col+';background:'+col+'15;color:'+col+';font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">'+flt+'</button>';}).join('')+
+    '</div>'+
+    '<span style="font-size:13px;color:#7a8eb5;margin-left:auto" id="dc">All 36 districts</span>'+
+    '</div>';
+
+  var ch1='<div class="panel" style="margin-bottom:18px"><div class="stitle">TURNOUT COMPARISON — TOP 8</div>'+vbars(DATA.slice(0,8).map(function(d){return{l:d.name.slice(0,6),v:d.turnout,c:TC(d.turnout)};}),165)+'<div style="font-size:11px;color:#7a8eb5;margin-top:8px;text-align:center">🟢 >65%   🟡 45–65%   🔴 <45%</div></div>';
+  var ch2='<div class="panel" style="margin-bottom:18px"><div class="stitle">RISK SCORE COMPARISON</div>'+vbars(DATA.slice(0,12).map(function(d){return{l:d.name.slice(0,5),v:d.riskScore,c:RC(d.riskClass)};}),155)+'<div style="font-size:11px;color:#7a8eb5;margin-top:8px;text-align:center">🔴 CRITICAL >55   🟡 MEDIUM 31–55   🟢 LOW ≤30</div></div>';
+
+  c.innerHTML=sb+'<div class="g2" style="margin-bottom:18px">'+ch1+ch2+'</div><div class="dc" id="dcs">'+dCards(DATA)+'</div>';
+}
+
+var _diFilter='All';
+function filterDi(f){_diFilter=f;fDists();}
+function fDists(){
+  var q=(document.getElementById('ds')||{}).value||'';
+  q=q.toLowerCase();
+  var fl=DATA.filter(function(d){
+    var matchQ=d.name.toLowerCase().indexOf(q)>-1||!q;
+    var matchF=_diFilter==='All'||d.riskClass===_diFilter;
+    return matchQ&&matchF;
+  });
+  document.getElementById('dcs').innerHTML=dCards(fl);
+  document.getElementById('dc').textContent='Showing '+fl.length+'/36 districts';
+}
+
+function dCards(dists){
+  // Risk color logic: LOW=green, MEDIUM=yellow, CRITICAL=red — explicit label
+  return dists.map(function(d){
+    var idx=DATA.indexOf(d);
+    var rCol=RC(d.riskClass);
+    var rBg=RB(d.riskClass);
+    var statusLabel=d.riskClass==='CRITICAL'?'CRITICAL':d.riskClass==='MEDIUM'?'MEDIUM':'LOW';
+    return'<div class="dcard" style="border-color:'+rCol+'22">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">'+
+        '<div style="font-size:16px;font-weight:700">'+d.name+'</div>'+
+        '<span class="badge" style="color:'+rCol+';background:'+rBg+'">'+statusLabel+'</span>'+
+      '</div>'+
+      '<div class="dcs">'+
+        [['Turnout',d.turnout+'%',TC(d.turnout)],['Blocks',d.blocks.length,'#7dd3fc'],['Complaints',d.complaints,d.complaints>50?'#f59e0b':'#7a8eb5'],['Risk',d.riskScore,rCol]].map(function(it){return'<div><div class="dcs-val" style="color:'+it[2]+'">'+it[1]+'</div><div class="dcs-lbl">'+it[0]+'</div></div>';}).join('')+
+      '</div>'+
+      '<div class="prog"><div class="prog-fill" style="width:'+d.turnout+'%;background:'+TC(d.turnout)+'"></div></div>'+
+      '<div style="margin-top:8px;display:flex;gap:6px">'+
+        '<button onclick="showRisk('+idx+')" style="flex:1;background:'+rBg+';border:1px solid '+rCol+'40;color:'+rCol+';padding:5px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">⚡ Why Risky?</button>'+
+        '<button onclick="goDrill('+idx+')" style="flex:1;background:rgba(201,162,39,.1);border:1px solid rgba(201,162,39,.3);color:var(--gold);padding:5px;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;font-family:Rajdhani,sans-serif">Drill Down →</button>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+// DRILLDOWN
+// ══════════════════════════════════════════
+function DD(c){
+  var do_='<option value="">'+S('sd')+'</option>'+DATA.map(function(d,i){return'<option value="'+i+'"'+(SD&&SD.id===d.id?' selected':'')+'>'+d.name+'</option>';}).join('');
+  var bo_=SD?'<option value="">'+S('sb')+'</option>'+SD.blocks.map(function(b,i){return'<option value="'+i+'"'+(SB&&SB.id===b.id?' selected':'')+'>'+b.name+' ('+b.booths.length+' booths)</option>';}).join(''):'<option>— Select district first —</option>';
+  c.innerHTML=
+    '<div style="display:flex;gap:12px;align-items:center;margin-bottom:18px;flex-wrap:wrap">'+
+    '<select class="sel" style="font-size:14px;padding:10px 14px;min-width:200px" onchange="ddD(this.value)">'+do_+'</select>'+
+    '<select class="sel" style="font-size:14px;padding:10px 14px;min-width:190px" onchange="ddB(this.value)">'+bo_+'</select>'+
+    (SD?'<span style="font-size:13px;color:#7a8eb5">📍 Maharashtra → '+SD.name+(SB?' → '+SB.name:'')+'</span>':'')+
+    '</div><div id="ddc">'+ddC()+'</div>';
+}
+
+function ddC(){
+  if(!SD) return '<div style="text-align:center;padding:70px;color:#1a2d50"><div style="font-size:56px;margin-bottom:14px">🗺️</div><div style="font-family:JetBrains Mono,monospace;font-size:17px;letter-spacing:3px;color:#1e3260">SELECT A DISTRICT TO BEGIN</div></div>';
+  if(!SB){
+    var d=SD;
+    var ks='<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px">'+
+      [['District Turnout',d.turnout+'%',TC(d.turnout)],['Total Blocks',d.blocks.length,'#7dd3fc'],['Critical Booths',d.criticalBooths,'#ef4444'],['Risk Score',d.riskScore+'/100',RC(d.riskClass)]].map(function(it){return'<div style="background:#0b1228;border:1px solid #1e3260;border-radius:10px;padding:16px;text-align:center"><div style="font-family:JetBrains Mono,monospace;font-size:22px;font-weight:700;color:'+it[2]+'">'+it[1]+'</div><div style="font-size:13px;color:#7a8eb5;margin-top:4px">'+it[0]+'</div></div>';}).join('')+'</div>';
+    var bch='<div class="g2" style="margin-bottom:18px"><div class="panel"><div class="stitle">BLOCK TURNOUT</div>'+vbars(d.blocks.map(function(b){return{l:b.name.replace('Block ','B'),v:b.turnout,c:TC(b.turnout)};}),148)+'</div><div class="panel"><div class="stitle">BLOCK RISK SCORES</div>'+d.blocks.map(function(b){return hbar(b.name,b.riskScore,100,RC(b.riskScore>55?'CRITICAL':b.riskScore>30?'MEDIUM':'LOW'),9);}).join('')+'</div></div>';
+
+    // Show complaints registered for this district
+    var distComplaints=COMPLAINTS.filter(function(cm){return cm.district===d.name;});
+    var complHtml='<div class="panel" style="margin-bottom:18px"><div class="stitle">REGISTERED COMPLAINTS — '+d.name.toUpperCase()+' ('+distComplaints.length+')</div>'+
+      (distComplaints.length===0?'<div style="font-size:14px;color:#7a8eb5;padding:12px 0">No complaints registered for this district.</div>':
+      distComplaints.map(function(cm){var col=CC[cm.category]||'#888';return'<div style="padding:10px 0;border-bottom:1px solid rgba(30,50,96,.35);display:flex;align-items:flex-start;gap:12px"><span class="badge" style="color:'+col+';background:'+col+'15;flex-shrink:0">'+cm.category+'</span><div style="flex:1"><div style="font-size:14px;color:#b0c8e8;line-height:1.5">'+cm.text+'</div><div style="font-size:12px;color:#7a8eb5;margin-top:3px">Severity '+cm.severity.toFixed(1)+'/10 · '+cm.lang+' · '+cm.time+'</div></div></div>';}).join(''))+
+      '</div>';
+
+    var bcards='<div class="panel"><div class="stitle">BLOCKS — '+d.name.toUpperCase()+'</div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">'+
+      d.blocks.map(function(b,bi){return'<div class="dcard" onclick="ddBI('+bi+')"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:9px"><div style="font-size:15px;font-weight:700">'+b.name+'</div><span style="font-size:11px;color:#7a8eb5">'+b.booths.length+' booths</span></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:7px">'+[['Turnout',b.turnout+'%',TC(b.turnout)],['Complaints',b.complaints,'#a78bfa'],['Risk',b.riskScore,RC(b.riskScore>55?'CRITICAL':b.riskScore>30?'MEDIUM':'LOW')]].map(function(it){return'<div style="text-align:center"><div style="font-size:14px;font-weight:700;color:'+it[2]+'">'+it[1]+'</div><div style="font-size:10px;color:#7a8eb5">'+it[0]+'</div></div>';}).join('')+'</div><div style="font-size:11px;color:var(--gold);text-align:right">View booths →</div></div>';}).join('')+
+      '</div></div>';
+    return ks+bch+complHtml+bcards;
+  }
+
+  var b=SB;
+  var evOK=b.booths.filter(function(bt){return bt.evmStatus==='OK';}).length;
+  var avT=(b.booths.reduce(function(s,bt){return s+bt.turnout;},0)/b.booths.length).toFixed(1);
+  var sm='<div style="display:grid;grid-template-columns:repeat(5,1fr);gap:11px;margin-bottom:18px">'+
+    [['Total Booths',b.booths.length,'#7dd3fc'],['Avg Turnout',avT+'%',TC(parseFloat(avT))],['EVM OK',evOK,'#22c55e'],['EVM Fault',b.booths.length-evOK,'#ef4444'],['Critical',b.criticalBooths,'#ef4444']].map(function(it){return'<div style="background:#0b1228;border:1px solid #1e3260;border-radius:9px;padding:13px;text-align:center"><div style="font-family:JetBrains Mono,monospace;font-size:20px;font-weight:700;color:'+it[2]+'">'+it[1]+'</div><div style="font-size:12px;color:#7a8eb5;margin-top:4px">'+it[0]+'</div></div>';}).join('')+'</div>';
+  var bkts=[{l:'0–40%',v:0,c:'#ef4444'},{l:'40–55%',v:0,c:'#f59e0b'},{l:'55–70%',v:0,c:'#7dd3fc'},{l:'70%+',v:0,c:'#22c55e'}];
+  b.booths.forEach(function(bt){if(bt.turnout<40)bkts[0].v++;else if(bt.turnout<55)bkts[1].v++;else if(bt.turnout<70)bkts[2].v++;else bkts[3].v++;});
+  var dist='<div class="panel" style="margin-bottom:15px"><div class="stitle">TURNOUT DISTRIBUTION</div>'+vbars(bkts,125)+'</div>';
+  var tbl='<div class="panel"><div class="stitle">BOOTH-LEVEL DATA — '+b.name.toUpperCase()+'</div><div class="btw"><table class="btable"><thead><tr>'+['#','Registered','Polled','Turnout','Complaints','EVM','Sensitive','Risk Score','Class','Why Risky'].map(function(h){return'<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'+
+    b.booths.map(function(bt,bi){
+      var riskBg=RB(bt.riskClass),riskCol=RC(bt.riskClass);
+      var rb=bt.riskBreakdown;
+      var reasonHtml=rb?'Turnout dev:'+rb.turnoutDeviation+' | Complaints:'+rb.complaintDensity+' | Sensitive:'+rb.sensitiveBooth+' | EVM:'+rb.evmAnomaly+' | Social:'+rb.socialSignal:'No data';
+      return'<tr class="'+(bt.riskClass==='CRITICAL'?'cr':'')+'">'+
+        '<td style="color:#7a8eb5;font-family:JetBrains Mono,monospace">'+bt.num+'</td>'+
+        '<td>'+bt.registered.toLocaleString()+'</td>'+
+        '<td>'+bt.polled.toLocaleString()+'</td>'+
+        '<td style="color:'+TC(bt.turnout)+';font-weight:700;font-size:15px">'+bt.turnout+'%</td>'+
+        '<td style="color:'+(bt.complaints>6?'#f59e0b':'#7a8eb5')+'">'+bt.complaints+'</td>'+
+        '<td><span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:20px;color:'+(bt.evmStatus==='OK'?'#22c55e':'#ef4444')+';background:'+(bt.evmStatus==='OK'?'rgba(34,197,94,.1)':'rgba(239,68,68,.1)')+'">'+bt.evmStatus+'</span></td>'+
+        '<td style="font-size:15px">'+(bt.sensitive?'🔴':'—')+'</td>'+
+        '<td style="color:'+riskCol+';font-weight:700;font-family:JetBrains Mono,monospace">'+bt.riskScore+'</td>'+
+        '<td><span class="badge" style="color:'+riskCol+';background:'+riskBg+'">'+bt.riskClass+'</span></td>'+
+        '<td><span title="'+reasonHtml+'" style="cursor:help;color:var(--gold);font-size:12px;font-weight:700" onclick="alert(\'Risk breakdown:\\n'+reasonHtml.replace(/'/g,'')+'\')" >⚡ Details</span></td>'+
+      '</tr>';
+    }).join('')+'</tbody></table></div></div>';
+  return sm+dist+tbl;
+}
+function ddD(v){SD=v!==''?DATA[parseInt(v)]:null;SB=null;DD(document.getElementById('mc'));}
+function ddB(v){SB=v!==''?SD.blocks[parseInt(v)]:null;document.getElementById('ddc').innerHTML=ddC();}
+function ddBI(bi){SB=SD.blocks[bi];DD(document.getElementById('mc'));}
+
+// ══════════════════════════════════════════
+// NLP ANALYSIS
+// ══════════════════════════════════════════
+function NL(c){
+  var ccat={};CATS.forEach(function(ct){ccat[ct]=0;});COMPLAINTS.forEach(function(cm){ccat[cm.category]=(ccat[cm.category]||0)+1;});
+  var cmx=Math.max.apply(null,Object.values(ccat));
+
+  // Side panel — NO "NLP ENGINE STATUS" heading shown
+  var side='<div>'+
+    '<div class="panel" style="margin-bottom:13px">'+
+      '<div class="stitle">COMPLAINT CATEGORIES</div>'+
+      CATS.map(function(cat){return hbar(cat,ccat[cat],cmx,CC[cat]||'#888',12);}).join('')+
+      '<div style="font-size:12px;color:#7a8eb5;margin-top:6px">'+COMPLAINTS.length+' complaints · Model accuracy 94.2%</div>'+
+    '</div>'+
+    '<div class="panel" style="margin-bottom:13px">'+
+      '<div class="stitle">SEVERITY DISTRIBUTION</div>'+
+      vbars([
+        {l:'Critical',v:COMPLAINTS.filter(function(cm){return cm.severity>8;}).length,c:'#ef4444'},
+        {l:'High',v:COMPLAINTS.filter(function(cm){return cm.severity>6&&cm.severity<=8;}).length,c:'#f97316'},
+        {l:'Medium',v:COMPLAINTS.filter(function(cm){return cm.severity>4&&cm.severity<=6;}).length,c:'#f59e0b'},
+        {l:'Low',v:COMPLAINTS.filter(function(cm){return cm.severity<=4;}).length,c:'#22c55e'}
+      ],110)+
+    '</div>'+
+    '<div class="panel">'+
+      '<div class="stitle">LANGUAGE SPLIT</div>'+
+      (function(){
+        var langCount={Marathi:0,English:0};
+        COMPLAINTS.forEach(function(cm){langCount[cm.lang]=(langCount[cm.lang]||0)+1;});
+        var tot=COMPLAINTS.length||1;
+        return Object.keys(langCount).map(function(lg){return hbar(lg,langCount[lg],tot,'#c9a227',10);}).join('');
+      })()+
+    '</div>'+
+  '</div>';
+
+  var fb='<div style="display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap">'+
+    ['All'].concat(CATS).map(function(cat){
+      var col=cat==='All'?'#7a8eb5':CC[cat]||'#888';
+      return'<button onclick="fNLP(\''+cat+'\')" style="padding:6px 13px;border-radius:20px;border:1px solid '+col+';background:'+col+'15;color:'+col+';font-size:13px;font-weight:600;cursor:pointer;font-family:Rajdhani,sans-serif;transition:all .2s" onmouseover="this.style.background=\''+col+'28\'" onmouseout="this.style.background=\''+col+'15\'">'+cat+'</button>';
+    }).join('')+
+  '</div>';
+  c.innerHTML='<div style="display:grid;grid-template-columns:1fr 300px;gap:16px"><div>'+fb+'<div id="cw">'+cItems(COMPLAINTS)+'</div></div>'+side+'</div>';
+}
+function cItems(items){
+  return items.map(function(cm){
+    var col=CC[cm.category]||'#888';
+    var sp=cm.severity/10*100;
+    return'<div class="citem">'+
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap">'+
+        '<span style="font-size:12px;font-weight:700;padding:3px 11px;border-radius:20px;color:'+col+';background:'+col+'15">'+cm.category+'</span>'+
+        '<span style="font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:rgba(201,162,39,.1);color:var(--gold)">'+cm.lang+'</span>'+
+        '<span style="font-size:12px;color:#7a8eb5;margin-left:auto">'+cm.time+'</span>'+
+      '</div>'+
+      '<div class="ctext">'+cm.text+'</div>'+
+      '<div class="cmeta">'+
+        '<span>Confidence: <strong style="color:#eef2ff">'+(cm.confidence*100).toFixed(0)+'%</strong></span>'+
+        '<span>Severity: <strong style="color:'+(cm.severity>6?'#ef4444':cm.severity>4?'#f59e0b':'#22c55e')+'">'+cm.severity.toFixed(1)+'/10</strong><span class="sbar"><span class="sbar-fill" style="width:'+sp+'%;background:'+(cm.severity>6?'#ef4444':cm.severity>4?'#f59e0b':'#22c55e')+'"></span></span></span>'+
+        '<span>📍 <strong style="color:#eef2ff">'+cm.district+'</strong></span>'+
+      '</div>'+
+    '</div>';
+  }).join('');
+}
+function fNLP(cat){var fl=cat==='All'?COMPLAINTS:COMPLAINTS.filter(function(cm){return cm.category===cat;});document.getElementById('cw').innerHTML=cItems(fl);}
+
+// ══════════════════════════════════════════
+// AI CHAT — NO SUBSYSTEM PANEL
+// ══════════════════════════════════════════
+var CH;
+function initChat(){
+  CH=[{role:'ai',text:'ELECTION AI ENGINE ONLINE\n\nConnected to real-time data — '+TB.toLocaleString()+' booths monitored across 36 Maharashtra districts.\n\nNLP active | Predictive models running | Anomaly detection: ON\n\nAsk me about turnout, risk, EVM status, complaints, or request a briefing.'}];
+}
+
+var AI_RESPONSES = {
+  turnout: function(){return 'TURNOUT ANALYSIS — '+new Date().toLocaleTimeString('en-IN')+'\n\nState-wide: '+ST+'%  (Target: 65%)\n\nTop performers (>65%):\n  Pune .............. 71.2%\n  Thane ............. 67.8%\n  Mumbai Suburban ... 69.4%\n\nUnderperforming (<50%):\n  Gadchiroli ........ 43.1%\n  Nandurbar ......... 45.7%\n\nEnd-of-day forecast: 67–71%  (85% CI)\n\nRecommendation: Deploy additional field teams.';},
+  risk: function(){return 'RISK ASSESSMENT — CURRENT\n\nCritical districts: '+DATA.filter(function(d){return d.riskClass==='CRITICAL';}).length+'\nCritical booths: '+TC2+'\n\nRisk score is calculated from:\n  • Turnout deviation from 63% baseline (max 35 pts)\n  • Complaint density (max 25 pts)\n  • Sensitive booth flag (max 20 pts)\n  • Social media intelligence (max 15 pts)\n  • EVM anomalies (max 5 pts)\n\nHighest risk districts:\n  '+DATA.filter(function(d){return d.riskClass==='CRITICAL';}).slice(0,3).map(function(d){return d.name+': '+d.riskScore;}).join('\n  ')+'\n\nClick "⚡ Why Risky?" on any district for breakdown.';},
+  evm: function(){return 'EVM STATUS REPORT\n\nTotal faults: '+TE+' units across '+DATA.filter(function(d){return d.evmFaults>0;}).length+' districts\n\n'+DATA.filter(function(d){return d.evmFaults>0;}).slice(0,5).map(function(d){return '  '+d.name+': '+d.evmFaults+' unit(s)';}).join('\n')+'\n\nEstimated full resolution: 75–90 minutes\nNo booth closure required.';},
+  complaint: function(){return 'COMPLAINT ANALYSIS\n\nTotal: '+TCo.toLocaleString()+' complaints filed\nNLP processed: 100%\n\nCategory breakdown:\n  Bribery ............. '+COMPLAINTS.filter(function(c){return c.category==='Bribery';}).length+'\n  Hate Speech ......... '+COMPLAINTS.filter(function(c){return c.category==='Hate Speech';}).length+'\n  Paid News ........... '+COMPLAINTS.filter(function(c){return c.category==='Paid News';}).length+'\n  Campaign Violation .. '+COMPLAINTS.filter(function(c){return c.category==='Campaign Violation';}).length+'\n\nLanguages: Marathi & English\nSurge detected in critical districts.';},
+  brief: function(){return 'EXECUTIVE BRIEFING\n'+new Date().toLocaleDateString('en-IN')+' | '+new Date().toLocaleTimeString('en-IN')+'\nClassification: RESTRICTED\n\nSITUATION:\nAll 36 districts operational. Turnout '+ST+'%, projecting 67–71% EOD.\n\nKEY CONCERNS:\n1. '+TC2+' CRITICAL booths — rapid response active\n2. '+TE+' EVM faults — resolution in progress\n3. High complaint density in flagged districts\n\nRISK POSTURE: MEDIUM (State Level)\nNo fraud pattern detected.\n\nACTIONS:\n1. Maintain observer deployment in CRITICAL zones\n2. Continue EVM replacement\n3. Issue press statement at 17:00 IST\n\n— EIMP AI | For Authorized Personnel Only';},
+  def: function(){return 'AI ANALYSIS COMPLETE\n\nAll systems operational.\n\n  State turnout ....... '+ST+'%\n  Critical booths ..... '+TC2+'\n  EVM faults .......... '+TE+'\n  Risk posture ........ MEDIUM\n\nSuggested queries:\n  • "What is the current turnout?"\n  • "Generate executive briefing"\n  • "Which districts are critical?"\n  • "EVM fault summary"\n  • "Complaint trend analysis"';}
+};
+
+function getR(q){
+  var l=q.toLowerCase();
+  if(l.indexOf('turnout')>-1||l.indexOf('voting')>-1||l.indexOf('मतदान')>-1)return AI_RESPONSES.turnout();
+  if(l.indexOf('risk')>-1||l.indexOf('critical')>-1||l.indexOf('risky')>-1)return AI_RESPONSES.risk();
+  if(l.indexOf('evm')>-1)return AI_RESPONSES.evm();
+  if(l.indexOf('complaint')>-1||l.indexOf('तक्रार')>-1)return AI_RESPONSES.complaint();
+  if(l.indexOf('brief')>-1||l.indexOf('summary')>-1||l.indexOf('report')>-1)return AI_RESPONSES.brief();
+  return AI_RESPONSES.def();
+}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function scr(){var el=document.getElementById('cm2');if(el)el.scrollTop=el.scrollHeight;}
+
+function AI(c){
+  if(!CH)initChat();
+  var msgs=CH.map(function(m){
+    return'<div class="msg '+(m.role==='user'?'u':'ai')+'">'+
+      '<div class="mavatar" style="background:'+(m.role==='user'?'#1a3a8f':'#0b1228')+'">'+(m.role==='user'?'👤':'🤖')+'</div>'+
+      '<div class="mbubble">'+esc(m.text)+'</div>'+
+    '</div>';
+  }).join('');
+
+  var qs=['What is the current state turnout?','Generate executive briefing','Which districts are CRITICAL?','EVM fault summary','Complaint trend analysis','Why are some districts risky?'];
+
+  c.innerHTML=
+    '<div style="display:grid;grid-template-columns:1fr 280px;gap:16px">'+
+    '<div class="chat-box">'+
+      '<div class="chat-hdr">'+
+        '<div class="chat-dot"></div>'+
+        '<span style="font-family:JetBrains Mono,monospace;font-size:13px;color:var(--gold);letter-spacing:1px">ELECTION AI ENGINE — '+ROLE+' ACCESS</span>'+
+        '<span style="margin-left:auto;font-size:12px;color:#7a8eb5">'+TB.toLocaleString()+' booths live</span>'+
+      '</div>'+
+      '<div class="chat-msgs" id="cm2">'+msgs+'</div>'+
+      '<div class="chat-inp-row">'+
+        '<input class="chat-inp" type="text" id="ci" placeholder="'+S('ph')+'" onkeydown="if(event.key===\'Enter\')sChat()"/>'+
+        '<button class="csend" id="csb" onclick="sChat()">'+S('send')+'</button>'+
+      '</div>'+
+    '</div>'+
+    '<div>'+
+      '<div class="panel" style="margin-bottom:13px">'+
+        '<div class="stitle">QUICK QUERIES</div>'+
+        qs.map(function(q){return'<button class="qq" onclick="document.getElementById(\'ci\').value=\''+q+'\';document.getElementById(\'ci\').focus()">→ '+q+'</button>';}).join('')+
+      '</div>'+
+      '<div class="panel">'+
+        '<div class="stitle">SESSION INFO</div>'+
+        [['Role',ROLE],['Clearance',ROLE==='CEO'?'FULL':'LIMITED'],['Booths',TB.toLocaleString()],['Districts','36 Active'],['State Turnout',ST+'%'],['Risk Level','MEDIUM'],['NLP','🟢 Operational']].map(function(it){return'<div class="erow"><span style="color:#7a8eb5">'+it[0]+'</span><span style="font-weight:600;color:#eef2ff">'+it[1]+'</span></div>';}).join('')+
+      '</div>'+
+    '</div>'+
+    '</div>';
+  scr();
+}
+
+function sChat(){
+  var inp=document.getElementById('ci'),btn=document.getElementById('csb');
+  if(!inp||!inp.value.trim())return;
+  var q=inp.value.trim();inp.value='';
+  if(!CH)initChat();
+  CH.push({role:'user',text:q});
+  btn.disabled=true;btn.textContent='...';
+  var ms=document.getElementById('cm2');
+  if(!ms)return;
+  ms.innerHTML+=
+    '<div class="msg u"><div class="mavatar" style="background:#1a3a8f">👤</div><div class="mbubble">'+esc(q)+'</div></div>'+
+    '<div class="msg ai" id="tm"><div class="mavatar" style="background:#0b1228">🤖</div><div class="mbubble"><div class="typing"><span></span><span></span><span></span></div></div></div>';
+  scr();
+  setTimeout(function(){
+    var resp=getR(q);
+    CH.push({role:'ai',text:resp});
+    var tm=document.getElementById('tm');
+    if(tm)tm.querySelector('.mbubble').innerHTML=esc(resp).replace(/\n/g,'<br>');
+    btn.disabled=false;btn.textContent=S('send');
+    scr();
+  },700+Math.floor(Math.random()*500));
+}
+</script>
+</body>
+</html>
